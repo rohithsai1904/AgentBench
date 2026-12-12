@@ -92,3 +92,39 @@ class AgentBench:
     def get_dataset(self,name:str,version: str|None=None) -> dict:
         params={"name":name,"version":version or "latest"}
         return self._request("GET",f"/v1/datasets/name/{name}",params=params)
+    
+    def create_run(self,project_id, run_id, *, dataset_name, dataset_version, config=None, experiment_id=None, name=None, started_at=None) -> dict:
+        body = {
+            "run_id": run_id,
+            "project_id": project_id,
+            "dataset_name": dataset_name,
+            "dataset_version": dataset_version,
+            "name": name or dataset_name,
+            "config": config or {},
+        }
+        if experiment_id is not None:
+            body["experiment_id"] = experiment_id
+        if started_at is not None:
+            body["started_at"] = started_at.isoformat() if hasattr(started_at, "isoformat") else started_at
+        return self._request("POST", "/v1/runs", json=body)
+
+    def upload_results(self,run_id, results):
+        cases = [c.to_dict() if hasattr(c, "to_dict") else c for c in results]
+        return self._request("POST", f"/v1/runs/{run_id}/results", json={"cases": cases})
+
+    def finish_run(self, run_id, status="completed", *, summary=None, ended_at=None):
+        body = {
+            "status": status,
+            "summary": summary,
+            "ended_at": ended_at.isoformat() if ended_at else None,
+        }
+        return self._request("PATCH", f"/v1/runs/{run_id}", json=body)
+
+    def get_run(self,run_id):
+        return self._request("GET",f"/v1/runs/{run_id}")
+    
+    def list_runs(self, **filters):
+        return self._request("GET", "/v1/runs", params=filters)
+    
+    def get_case_trace(self,run_id,case_id):
+        return self._request("GET",f"/v1/runs/{run_id}/cases/{case_id}/trace")

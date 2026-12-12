@@ -1,4 +1,3 @@
-"""Steps 5-7: run cases through the task, score them, and survive failures."""
 from __future__ import annotations
 
 import asyncio
@@ -103,6 +102,7 @@ async def run_dataset(
     evaluator_timeout: Optional[float] = 120,
     config: Optional[dict] = None,
     on_case_done: Optional[Callable[[CaseResult], None]] = None,
+    run_id : Optional[str] = None
 ) -> RunResult:
     """Run every case, up to `concurrency` at a time, and return one RunResult.
 
@@ -121,6 +121,9 @@ async def run_dataset(
         dataset_version=getattr(dataset, "version", ""),
         config={"evaluators": names, "concurrency": concurrency, "timeout": timeout, **(config or {})},
     )
+
+    if run_id:
+        run.run_id = run_id
     # The semaphore is a turnstile: only `concurrency` cases may be inside at once.
     # Real LLM APIs rate-limit you, so you need this limit.
     semaphore = asyncio.Semaphore(concurrency)

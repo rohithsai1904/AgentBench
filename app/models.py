@@ -13,6 +13,7 @@ class Project(Base):
     
     experiments = relationship("Experiment", back_populates="project", cascade="all, delete-orphan")
     traces = relationship("Trace", back_populates="project", cascade="all, delete-orphan")
+    runs = relationship("Runs", back_populates="project", cascade="all, delete-orphan")
 
 
 class Experiment(Base):
@@ -26,6 +27,7 @@ class Experiment(Base):
 
     project = relationship("Project", back_populates="experiments")
     traces = relationship("Trace", back_populates="experiment")
+    runs = relationship("Runs", back_populates="experiment")
 
 class Trace(Base):
     __tablename__ = "traces"
@@ -92,3 +94,42 @@ class Record(Base):
     meta = Column("metadata", JSONB, nullable=False, default=dict)
 
     dataset = relationship("Dataset", back_populates="records")
+
+class Runs(Base):
+    __tablename__ = "runs"
+
+    run_id = Column(String(32), primary_key=True)
+    project_id = Column(Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    experiment_id = Column(Integer, ForeignKey("experiments.id", ondelete="SET NULL"), nullable=True)
+    name = Column(String(300), nullable=False)
+    dataset_name = Column(String(200), nullable=False)
+    dataset_version = Column(String(12), nullable=False)
+    config = Column(JSONB, nullable=False, default=dict)
+    started_at = Column(DateTime(timezone=True), nullable=False)
+    ended_at = Column(DateTime(timezone=True))
+    status = Column(String(16), default="running")
+    summary = Column(JSONB, nullable=True)
+    n_cases = Column(Integer, default=0)
+    n_errors = Column(Integer, default=0)
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    project = relationship("Project", back_populates="runs")
+    experiment = relationship("Experiment", back_populates="runs")
+    cases = relationship("RunCase", back_populates="run", cascade="all, delete-orphan")
+
+
+class RunCase(Base):
+    __tablename__ = "runcase"
+
+    case_id = Column(String(32), primary_key=True)
+    run_id = Column(String, ForeignKey("runs.run_id", ondelete="CASCADE"), nullable=False, index=True, primary_key=True)
+    output = Column(JSONB, nullable=True)
+    latency_ms = Column(Float)
+    error = Column(Text)
+    trace_id = Column(String(32))
+    scores = Column(JSONB, default=list)
+    created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    run = relationship("Runs", back_populates="cases")
+
+

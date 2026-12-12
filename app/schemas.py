@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Optional, Literal
 
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
@@ -13,7 +13,7 @@ class ProjectRead(BaseModel):
     name: str
     created_at: datetime
 
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True) #
 
 class ExperimentCreate(BaseModel):
     name: str
@@ -136,3 +136,53 @@ class DataSetRead(BaseModel):
     version: str
     created_at: datetime
     records: list[RecordRead]
+
+class RunRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    run_id: str
+    project_id : int
+    experiment_id: Optional[int] = None
+    name: str 
+    dataset_name : str
+    dataset_version : str 
+    config: dict[str, Any]
+    status: str
+    started_at: datetime
+    ended_at: Optional[datetime]
+    summary: Optional[dict[str, Any]]
+    n_cases: int
+    n_errors: int
+
+class RunCreate(BaseModel):
+
+    run_id : str = Field(min_length=1, max_length=32)
+    project_id : int
+    experiment_id: Optional[int] = None
+    name: str 
+    dataset_name : str
+    dataset_version : str
+    started_at: Optional[datetime] = None
+    config: dict[str, Any] = Field(default_factory=dict)
+
+class RunCaseIn(BaseModel):
+    case_id: str = Field(min_length=1, max_length=200)
+    output: Any = None
+    scores: list[dict[str, Any]] = Field(default_factory=list)
+    error: Optional[str] = None
+    trace_id: Optional[str] = Field(default=None, max_length=32)
+    latency_ms: Optional[float] = None
+
+class RunCaseRead(RunCaseIn):
+    model_config = ConfigDict(from_attributes=True)
+
+class RunDetail(RunRead):
+    cases: list[RunCaseRead]
+
+class RunResultsIn(BaseModel):
+    cases: list[RunCaseIn] = Field(max_length=500)
+
+class RunFinish(BaseModel):
+    status: Literal["completed", "failed"]
+    ended_at: Optional[datetime] = None
+    summary: Optional[dict[str, Any]] = None

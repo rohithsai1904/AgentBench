@@ -4,22 +4,11 @@ from typing import Any, Optional, Sequence, Union
 
 from agentbench.evaluation import Evaluator, register
 from agentbench.evaluation.trajectory import Source, calls_for_output
+from .ToolCalled import _names
 
-
-def _names(value: Any, what: str) -> Optional[list[str]]:
-    """'a' -> ['a'];  ['a', 'b'] -> ['a', 'b'];  None -> None."""
-    if value is None:
-        return None
-    if isinstance(value, str):
-        return [value]
-    if isinstance(value, (list, tuple, set)) and all(isinstance(v, str) for v in value):
-        return list(value)
-    raise TypeError(f"{what} must be a tool name or a list of tool names, got {value!r}")
-
-
-@register("tool_called")
+@register("tool_not_called")
 class ToolNotCalled(Evaluator):
-    default_key = "expected_tools"
+    default_key = "forbidden_tools"
 
     def __init__(
         self,
@@ -56,7 +45,7 @@ class ToolNotCalled(Evaluator):
         value = (len(unwanted) - len(present)) / len(unwanted)
         
         reason = (
-            "all expected tools were called"
+            "all forbidden tools were never called"
             if not present
             else f"never called: {', '.join(present)} (tools called: {sorted(called) or 'none'})"
         )

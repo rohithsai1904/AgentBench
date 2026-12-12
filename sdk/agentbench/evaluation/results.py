@@ -19,6 +19,17 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _parse_time(value: Any) -> Optional[datetime]:
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value
+    text = str(value)
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    return datetime.fromisoformat(text)
+
+
 # ------------------------------------------------------------------------- Score
 @dataclass(frozen=True)
 class Score:
@@ -61,6 +72,17 @@ class Score:
             "error": self.error, "status": self.status, "metadata": to_jsonable(self.metadata),
         }
 
+    @classmethod
+    def from_dict(cls, data: dict) -> "Score":
+        return cls(
+            name=data["name"],
+            value=data.get("value"),
+            passed=data.get("passed"),
+            reason=data.get("reason") or "",
+            error=data.get("error"),
+            metadata=data.get("metadata") or {},
+        )
+
 
 @dataclass
 class CaseResult:
@@ -86,6 +108,21 @@ class CaseResult:
             "scores": [s.to_dict() for s in self.scores], "error": self.error,
             "trace_id": self.trace_id, "latency_ms": self.latency_ms,
         }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "CaseResult":
+        scores = [
+            s if isinstance(s, Score) else Score.from_dict(s)
+            for s in data.get("scores") or []
+        ]
+        return cls(
+            case_id=data["case_id"],
+            output=data.get("output"),
+            scores=scores,
+            error=data.get("error"),
+            trace_id=data.get("trace_id"),
+            latency_ms=data.get("latency_ms"),
+        )
 
 
 @dataclass
@@ -113,9 +150,38 @@ class RunResult:
 
     def to_dict(self) -> dict:
         return {
-            "run_id": self.run_id, "dataset_name": self.dataset_name,
-            "dataset_version": self.dataset_version, "config": to_jsonable(self.config),
+            "run_id": self.run_id,
+            "dataset_name": self.dataset_name,
+            "dataset_version": self.dataset_version,
+            "config": to_jsonable(self.config),
             "started_at": self.started_at.isoformat(),
             "ended_at": self.ended_at.isoformat() if self.ended_at else None,
             "cases": [c.to_dict() for c in self.cases],
         }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "RunResult":
+        run_id = data.get("run_id") or data.get("id")
+        raw_cases = list(data.get("cases") or [])
+        if any(isinstance(c, dict) and c.get("position") is not None for c in raw_cases):
+            raw_cases = sorted(
+                raw_cases,
+                key=lambda c: c.get("position", 0) if isinstance(c, dict) else 0,
+            )
+        cases = [
+            c if isinstance(c, CaseResult) else CaseResult.from_dict(c)
+            for c in raw_cases
+        ]
+        kwargs: dict[str, Any] = {
+            "dataset_name": data.get("dataset_name") or "",
+            "dataset_version": data.get("dataset_version") or "",
+            "config": data.get("config") or {},
+            "ended_at": _parse_time(data.get("ended_at")),
+            "cases": cases,
+        }
+        if run_id:
+            kwargs["run_id"] = run_id
+        started = _parse_time(data.get("started_at"))
+        if started is not None:
+            kwargs["started_at"] = started
+        return cls(**kwargs)
