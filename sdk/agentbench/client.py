@@ -71,6 +71,21 @@ class AgentBench:
 
     def list_experiments(self, project_id: str) -> list[dict]:
         return self._request("GET", f"/v1/projects/{project_id}/experiments")
+
+    def get_or_create_experiment(self, project_id: str, name: str) -> dict:
+        for experiment in self.list_experiments(project_id):
+            if experiment["name"] == name:
+                return experiment
+        try:
+            return self.create_experiment(project_id, name)
+        except AgentBenchError as exc:
+            if exc.status != 409:
+                raise
+            return next(
+                experiment
+                for experiment in self.list_experiments(project_id)
+                if experiment["name"] == name
+            )
     
     def ingest(self, traces: list[dict]) -> dict:
         return self._request("POST", "/v1/ingest", json={"traces": traces})

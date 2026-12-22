@@ -121,7 +121,7 @@ class RecordRead(BaseModel):
     inputs: dict[str, Any]
     expectations: Optional[dict[str, Any]]
     tags: list[str]
-    metadata: dict[str, Any] = Field(validation_alias=AliasChoices("metadata", "meta"))
+    metadata: dict[str, Any] = Field(validation_alias=AliasChoices("meta", "metadata"))
 
 class DataSetCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)

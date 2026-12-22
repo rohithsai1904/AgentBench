@@ -43,6 +43,6 @@ class Similarity(Evaluator):
 
         value = cosine(vectors[0],vectors[1])
 
-        return self.result(value)
+        return self.result(min(1.0, max(0.0, value)))
 
 

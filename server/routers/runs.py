@@ -13,8 +13,8 @@ from .traces import get_trace
 router = APIRouter(prefix="/v1/runs", tags=["Runs"])
 
 @router.get("", response_model=List[schemas.RunRead])
-def list_runs(project_id: Optional[str] = None,
-    experiment_id: Optional[str] = None,
+def list_runs(project_id: Optional[int] = None,
+    experiment_id: Optional[int] = None,
     dataset: Optional[str] = None,
     status: Optional[str] = Query(default=None, alias="status", pattern="^(running|completed|failed)$"),
     limit: int = Query(default=50, ge=1, le=200),
@@ -45,7 +45,7 @@ def get_run_id(run_id: str, db: Session = Depends(get_db)):
 
 @router.get("/{run_id}/cases/{case_id}/trace")
 def get_case_trace(run_id: str, case_id: str, db: Session = Depends(get_db)):
-    case = db.get(models.RunCase, (run_id, case_id))
+    case = db.get(models.RunCase, (case_id, run_id))
     if case is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
